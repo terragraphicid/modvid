@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MODVID — AI Fashion Video Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0a0a0f;
+    --paper: #f5f3ee;
+    --cream: #ede9e0;
+    --gold: #c9a84c;
+    --gold-light: #e8d49a;
+    --gold-dim: #8a6e32;
+    --accent: #d4614a;
+    --muted: #7a7468;
+    --border: rgba(201,168,76,0.18);
+    --glass: rgba(245,243,238,0.06);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.35;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* Ambient glow */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -30%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80vw;
+    height: 60vh;
+    background: radial-gradient(ellipse, rgba(201,168,76,0.07) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── HEADER ── */
+  header {
+    padding: 48px 0 32px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 10px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    border: 1.5px solid var(--gold);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: pulse-ring 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-ring {
+    0%,100% { box-shadow: 0 0 0 0 rgba(201,168,76,0); }
+    50% { box-shadow: 0 0 0 8px rgba(201,168,76,0.12); }
+  }
+
+  .logo-icon svg { width: 18px; height: 18px; stroke: var(--gold); fill: none; stroke-width: 1.5; }
+
+  h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+    font-weight: 300;
+    letter-spacing: 0.15em;
+    color: var(--paper);
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--gold);
+  }
+
+  .tagline {
+    font-size: 0.78rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+
+  /* ── BADGE ── */
+  .ai-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 18px;
+    padding: 5px 14px;
+    background: rgba(201,168,76,0.08);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold-light);
+  }
+
+  .ai-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    animation: blink 2s ease-in-out infinite;
+  }
+
+  @keyframes blink {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── UPLOAD SECTION ── */
+  .upload-section {
+    padding: 48px 0 32px;
+  }
+
+  .section-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .upload-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  @media (max-width: 600px) {
+    .upload-grid { grid-template-columns: 1fr; }
+  }
+
+  .upload-card {
+    position: relative;
+    aspect-ratio: 3/4;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    background: rgba(255,255,255,0.025);
+    transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .upload-card:hover {
+    border-color: rgba(201,168,76,0.5);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  }
+
+  .upload-card.has-image {
+    border-color: rgba(201,168,76,0.35);
+  }
+
+  .upload-card input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  .upload-preview {
+    position: absolute;
+    inset: 0;
+    object-fit: cover;
+    width: 100%;
+    height: 100%;
+    border-radius: 12px;
+    transition: opacity 0.4s;
+  }
+
+  .upload-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(10,10,15,0.8) 0%, transparent 50%);
+    border-radius: 12px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .upload-card.has-image .upload-overlay { opacity: 1; }
+
+  .upload-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 20px;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+    transition: opacity 0.3s;
+  }
+
+  .upload-card.has-image .upload-inner { opacity: 0; pointer-events: none; }
+
+  .upload-num {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1rem;
+    color: var(--gold);
+  }
+
+  .upload-title {
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--paper);
+    font-weight: 500;
+  }
+
+  .upload-desc {
+    font-size: 0.65rem;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .upload-icon { stroke: var(--gold); fill: none; stroke-width: 1.5; width: 22px; height: 22px; }
+
+  /* uploaded label */
+  .upload-label-pill {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(10,10,15,0.85);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 3px 10px;
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold-light);
+    white-space: nowrap;
+    z-index: 3;
+    display: none;
+  }
+
+  .upload-card.has-image .upload-label-pill { display: block; }
+
+  /* change photo on hover */
+  .upload-change {
+    position: absolute;
+    inset: 0;
+    background: rgba(10,10,15,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 3;
+    border-radius: 12px;
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold-light);
+    gap: 6px;
+  }
+
+  .upload-card.has-image:hover .upload-change { opacity: 1; }
+
+  /* ── PROMPT ── */
+  .prompt-section {
+    padding: 16px 0 32px;
+  }
+
+  .prompt-wrap {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(255,255,255,0.02);
+    transition: border-color 0.3s;
+  }
+
+  .prompt-wrap:focus-within { border-color: rgba(201,168,76,0.45); }
+
+  .prompt-wrap textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--paper);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    line-height: 1.6;
+    padding: 14px 16px 40px;
+    resize: none;
+    min-height: 90px;
+  }
+
+  .prompt-wrap textarea::placeholder { color: var(--muted); }
+
+  .prompt-footer {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(10,10,15,0.4);
+  }
+
+  .prompt-hint {
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+
+  /* ── SETTINGS ROW ── */
+  .settings-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .setting-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.7rem;
+    color: var(--muted);
+    background: rgba(255,255,255,0.02);
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.06em;
+  }
+
+  .setting-chip:hover, .setting-chip.active {
+    border-color: rgba(201,168,76,0.45);
+    color: var(--gold-light);
+    background: rgba(201,168,76,0.06);
+  }
+
+  .setting-chip svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+  /* ── GENERATE BTN ── */
+  .generate-btn {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, var(--gold) 0%, #a87832 100%);
+    border: none;
+    border-radius: 10px;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    margin-bottom: 32px;
+  }
+
+  .generate-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 32px rgba(201,168,76,0.35);
+  }
+
+  .generate-btn:active:not(:disabled) { transform: translateY(0); }
+
+  .generate-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .generate-btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+    transition: left 0.6s;
+  }
+
+  .generate-btn:hover:not(:disabled)::before { left: 160%; }
+
+  /* ── PROGRESS ── */
+  .progress-wrap {
+    display: none;
+    margin-bottom: 32px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .progress-wrap.visible { display: block; }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .progress-status {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    color: var(--gold-light);
+  }
+
+  .progress-pct {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+  }
+
+  .progress-bar-track {
+    height: 2px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.5s ease;
+  }
+
+  .progress-steps {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .p-step {
+    font-size: 0.6rem;
+    padding: 3px 9px;
+    border-radius: 100px;
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    transition: all 0.4s;
+  }
+
+  .p-step.done {
+    border-color: rgba(201,168,76,0.4);
+    color: var(--gold-light);
+    background: rgba(201,168,76,0.08);
+  }
+
+  .p-step.active {
+    border-color: var(--gold);
+    color: var(--gold);
+    animation: step-pulse 1.2s ease-in-out infinite;
+  }
+
+  @keyframes step-pulse {
+    0%,100% { background: rgba(201,168,76,0.05); }
+    50% { background: rgba(201,168,76,0.18); }
+  }
+
+  /* ── RESULT ── */
+  .result-section {
+    display: none;
+    margin-bottom: 48px;
+    animation: fade-up 0.6s ease;
+  }
+
+  .result-section.visible { display: block; }
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-inner {
+    border: 1px solid rgba(201,168,76,0.3);
+    border-radius: 14px;
+    overflow: hidden;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .result-header {
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .result-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 300;
+    color: var(--gold-light);
+    letter-spacing: 0.08em;
+  }
+
+  .result-meta {
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* 9:16 video frame */
+  .video-frame-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    background: radial-gradient(ellipse at center, rgba(201,168,76,0.04) 0%, transparent 70%);
+  }
+
+  .video-frame {
+    aspect-ratio: 9/16;
+    width: min(260px, 80vw);
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    border: 1.5px solid rgba(201,168,76,0.25);
+    box-shadow: 0 24px 80px rgba(0,0,0,0.7);
+  }
+
+  .video-frame video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  /* Overlay info on video */
+  .video-overlay-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: rgba(10,10,15,0.75);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 4px 10px;
+    font-size: 0.58rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold-light);
+    backdrop-filter: blur(4px);
+  }
+
+  .video-tiktok-ui {
+    position: absolute;
+    right: 10px;
+    bottom: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .tiktok-btn {
+    width: 36px;
+    height: 36px;
+    background: rgba(10,10,15,0.6);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6rem;
+    color: rgba(255,255,255,0.8);
+    flex-direction: column;
+    gap: 2px;
+    backdrop-filter: blur(4px);
+  }
+
+  .tiktok-btn svg { width: 14px; height: 14px; fill: currentColor; }
+
+  /* result actions */
+  .result-actions {
+    padding: 20px 22px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn-dl {
+    flex: 1;
+    padding: 13px;
+    background: linear-gradient(135deg, var(--gold), #a87832);
+    border: none;
+    border-radius: 8px;
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+  }
+
+  .btn-dl:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(201,168,76,0.3); }
+
+  .btn-dl svg { width: 14px; height: 14px; stroke: var(--ink); fill: none; stroke-width: 2; }
+
+  .btn-regen {
+    padding: 13px 18px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn-regen:hover { border-color: rgba(201,168,76,0.4); color: var(--gold-light); }
+  .btn-regen svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+  /* ── INFO BOX ── */
+  .info-box {
+    background: rgba(201,168,76,0.04);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold-dim);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 32px;
+  }
+
+  .info-box p {
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .info-box strong { color: var(--gold-light); font-weight: 500; }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 0;
+    text-align: center;
+  }
+
+  footer p {
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── ERROR MSG ── */
+  .error-msg {
+    display: none;
+    margin-bottom: 16px;
+    padding: 12px 16px;
+    background: rgba(212,97,74,0.1);
+    border: 1px solid rgba(212,97,74,0.3);
+    border-radius: 8px;
+    font-size: 0.72rem;
+    color: #e8917e;
+    line-height: 1.5;
+  }
+
+  .error-msg.visible { display: block; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--ink); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-line">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M15 10l4.553-2.069A1 1 0 0121 8.87v6.26a1 1 0 01-1.447.894L15 14M3 8a2 2 0 012-2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8z"/></svg>
+      </div>
+      <h1>MOD<em>VID</em></h1>
+    </div>
+    <p class="tagline">AI Fashion Video Studio · TikTok Affiliate</p>
+    <div class="ai-badge">Powered by Claude AI · Cinematic 9:16</div>
+  </header>
+
+  <!-- UPLOADS -->
+  <section class="upload-section">
+    <p class="section-label">01 — Upload Gambar</p>
+    <div class="upload-grid">
+
+      <!-- Outfit -->
+      <div class="upload-card" id="card-outfit" onclick="document.getElementById('inp-outfit').click()">
+        <input type="file" id="inp-outfit" accept="image/*" onchange="handleUpload(this,'outfit')">
+        <img class="upload-preview" id="prev-outfit" src="" alt="">
+        <div class="upload-overlay"></div>
+        <div class="upload-inner">
+          <div class="upload-num">1</div>
+          <svg class="upload-icon" viewBox="0 0 24 24"><path d="M3 7h2l2-3h10l2 3h2a2 2 0 012 2v9a2 2 0 01-2 2H3a2 2 0 01-2-2V9a2 2 0 012-2z"/><circle cx="12" cy="13" r="3"/></svg>
+          <span class="upload-title">Outfit</span>
+          <span class="upload-desc">Foto pakaian / produk fashion yang akan dipromosikan</span>
+        </div>
+        <div class="upload-change">
+          <svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"/></svg>
+          Ganti foto
+        </div>
+        <span class="upload-label-pill">✓ Outfit uploaded</span>
+      </div>
+
+      <!-- Model -->
+      <div class="upload-card" id="card-model" onclick="document.getElementById('inp-model').click()">
+        <input type="file" id="inp-model" accept="image/*" onchange="handleUpload(this,'model')">
+        <img class="upload-preview" id="prev-model" src="" alt="">
+        <div class="upload-overlay"></div>
+        <div class="upload-inner">
+          <div class="upload-num">2</div>
+          <svg class="upload-icon" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M5.5 21a8.38 8.38 0 0013 0"/></svg>
+          <span class="upload-title">Model</span>
+          <span class="upload-desc">Foto orang / model yang akan mengenakan outfit</span>
+        </div>
+        <div class="upload-change">
+          <svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"/></svg>
+          Ganti foto
+        </div>
+        <span class="upload-label-pill">✓ Model uploaded</span>
+      </div>
+
+      <!-- Background -->
+      <div class="upload-card" id="card-bg" onclick="document.getElementById('inp-bg').click()">
+        <input type="file" id="inp-bg" accept="image/*" onchange="handleUpload(this,'bg')">
+        <img class="upload-preview" id="prev-bg" src="" alt="">
+        <div class="upload-overlay"></div>
+        <div class="upload-inner">
+          <div class="upload-num">3</div>
+          <svg class="upload-icon" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M2 8h20M8 3v5"/></svg>
+          <span class="upload-title">Background</span>
+          <span class="upload-desc">Latar belakang scene untuk video fashion</span>
+        </div>
+        <div class="upload-change">
+          <svg viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" fill="none" stroke-width="2"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14"/></svg>
+          Ganti foto
+        </div>
+        <span class="upload-label-pill">✓ Background uploaded</span>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- PROMPT -->
+  <section class="prompt-section">
+    <p class="section-label">02 — Prompt Tambahan (Opsional)</p>
+    <div class="prompt-wrap">
+      <textarea id="extra-prompt" rows="3" placeholder="Contoh: Model berjalan elegan di butik mewah, close-up detail kain, lighting golden hour, cinematic…"></textarea>
+      <div class="prompt-footer">
+        <span class="prompt-hint">Deskripsi opsional untuk mempersonalisasi hasil video</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section>
+    <p class="section-label">03 — Style Video</p>
+    <div class="settings-row">
+      <div class="setting-chip active" data-style="cinematic">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        Cinematic
+      </div>
+      <div class="setting-chip" data-style="editorial">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Editorial
+      </div>
+      <div class="setting-chip" data-style="street">
+        <svg viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></svg>
+        Street Style
+      </div>
+      <div class="setting-chip" data-style="luxury">
+        <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Luxury
+      </div>
+    </div>
+  </section>
+
+  <!-- INFO BOX -->
+  <div class="info-box">
+    <p><strong>Cara kerja:</strong> Claude AI akan menganalisis ketiga gambar Anda — membaca pose model, tekstur outfit, dan atmosphere background — kemudian menghasilkan deskripsi visual detail untuk video fashion 9:16 yang siap digunakan di TikTok Shop Affiliate. Output berupa panduan visual + prompt produksi profesional.</p>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-msg" id="error-msg"></div>
+
+  <!-- GENERATE -->
+  <button class="generate-btn" id="gen-btn" onclick="generate()" disabled>
+    Generate Fashion Video
+  </button>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap" id="progress-wrap">
+    <div class="progress-header">
+      <span class="progress-status" id="prog-status">Menganalisis gambar…</span>
+      <span class="progress-pct" id="prog-pct">0%</span>
+    </div>
+    <div class="progress-bar-track">
+      <div class="progress-bar-fill" id="prog-bar"></div>
+    </div>
+    <div class="progress-steps">
+      <span class="p-step" id="ps-1">Analisis outfit</span>
+      <span class="p-step" id="ps-2">Baca pose model</span>
+      <span class="p-step" id="ps-3">Komposisi scene</span>
+      <span class="p-step" id="ps-4">Generate narasi</span>
+      <span class="p-step" id="ps-5">Finalisasi output</span>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="result-section" id="result-section">
+    <p class="section-label">04 — Hasil Video Brief</p>
+    <div class="result-inner">
+      <div class="result-header">
+        <span class="result-title">Fashion Video · TikTok Ready</span>
+        <span class="result-meta">9:16 · 10–15 sec · Cinematic</span>
+      </div>
+
+      <!-- 9:16 video preview mockup -->
+      <div class="video-frame-wrap">
+        <div class="video-frame" id="video-frame">
+          <!-- visual background from uploaded bg -->
+          <canvas id="canvas-preview" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;"></canvas>
+          <div class="video-overlay-badge">TikTok Fashion</div>
+          <div class="video-tiktok-ui">
+            <div class="tiktok-btn">
+              <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+              <span style="font-size:0.45rem;">2.4K</span>
+            </div>
+            <div class="tiktok-btn">
+              <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              <span style="font-size:0.45rem;">318</span>
+            </div>
+            <div class="tiktok-btn">
+              <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+              <span style="font-size:0.45rem;">Share</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Generated content -->
+      <div id="result-content" style="padding:0 22px 4px;"></div>
+
+      <div class="result-actions">
+        <button class="btn-dl" id="dl-btn" onclick="downloadResult()">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          Download Brief
+        </button>
+        <button class="btn-regen" onclick="generate()">
+          <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+          Regenerate
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <p>MODVID · AI Fashion Video Studio · TikTok Shop Affiliate · Built with Claude AI</p>
+  </footer>
+
+</div>
+
+<script>
+  const state = { outfit: null, model: null, bg: null, style: 'cinematic', result: null };
+
+  // Style chip toggle
+  document.querySelectorAll('.setting-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.setting-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      state.style = chip.dataset.style;
+    });
+  });
+
+  function handleUpload(input, key) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      state[key] = { file, dataUrl: e.target.result, base64: e.target.result.split(',')[1] };
+      const prev = document.getElementById('prev-' + key);
+      const card = document.getElementById('card-' + key);
+      prev.src = e.target.result;
+      prev.style.display = 'block';
+      card.classList.add('has-image');
+      checkReady();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function checkReady() {
+    const ready = state.outfit && state.model && state.bg;
+    document.getElementById('gen-btn').disabled = !ready;
+  }
+
+  function setProgress(pct, status, stepIdx) {
+    document.getElementById('prog-bar').style.width = pct + '%';
+    document.getElementById('prog-pct').textContent = pct + '%';
+    document.getElementById('prog-status').textContent = status;
+    ['ps-1','ps-2','ps-3','ps-4','ps-5'].forEach((id, i) => {
+      const el = document.getElementById(id);
+      el.className = 'p-step';
+      if (i < stepIdx) el.classList.add('done');
+      else if (i === stepIdx) el.classList.add('active');
+    });
+  }
+
+  async function generate() {
+    if (!state.outfit || !state.model || !state.bg) return;
+
+    const errEl = document.getElementById('error-msg');
+    errEl.className = 'error-msg';
+    document.getElementById('result-section').className = 'result-section';
+    document.getElementById('progress-wrap').className = 'progress-wrap visible';
+    document.getElementById('gen-btn').disabled = true;
+
+    const extraPrompt = document.getElementById('extra-prompt').value.trim();
+    const styleLabel = document.querySelector('.setting-chip.active')?.textContent.trim() || 'Cinematic';
+
+    // Simulate progressive steps
+    setProgress(10, 'Menganalisis outfit…', 0);
+
+    const messages = [
+      {
+        role: 'user',
+        content: [
+          {
+            type: 'image',
+            source: { type: 'base64', media_type: state.outfit.file.type || 'image/jpeg', data: state.outfit.base64 }
+          },
+          {
+            type: 'image',
+            source: { type: 'base64', media_type: state.model.file.type || 'image/jpeg', data: state.model.base64 }
+          },
+          {
+            type: 'image',
+            source: { type: 'base64', media_type: state.bg.file.type || 'image/jpeg', data: state.bg.base64 }
+          },
+          {
+            type: 'text',
+            text: `Kamu adalah seorang Fashion Creative Director dan Video Producer expert untuk konten TikTok Shop Affiliate.
+
+Aku memberikan 3 gambar:
+1. GAMBAR PERTAMA = Outfit/pakaian produk yang akan dijual
+2. GAMBAR KEDUA = Model (orang) yang akan mengenakan outfit
+3. GAMBAR KETIGA = Background/latar belakang scene
+
+Style video yang dipilih: ${styleLabel}
+${extraPrompt ? `Instruksi tambahan dari user: ${extraPrompt}` : ''}
+
+Tugas kamu:
+Buat FASHION VIDEO PRODUCTION BRIEF yang sangat detail dan profesional dalam format JSON berikut (respond ONLY valid JSON, no markdown):
+
+{
+  "videoTitle": "Judul video yang catchy dan conversion-focused",
+  "outfitAnalysis": "Analisis detail outfit: jenis pakaian, warna, material, detail desain, keunggulan visual",
+  "modelAnalysis": "Analisis pose model, ekspresi, build tubuh, dan bagaimana outfit akan menyesuaikan",
+  "backgroundAnalysis": "Analisis background: suasana, lighting, color palette, kesesuaian dengan fashion",
+  "compositeVision": "Deskripsi visual lengkap bagaimana ketiga elemen akan digabungkan secara realistis",
+  "videoScenes": [
+    {
+      "scene": 1,
+      "duration": "0-3 detik",
+      "shot": "Jenis shot kamera",
+      "action": "Gerakan model",
+      "focus": "Fokus visual",
+      "camera": "Gerakan kamera"
+    },
+    {
+      "scene": 2,
+      "duration": "3-6 detik",
+      "shot": "Jenis shot kamera",
+      "action": "Gerakan model",
+      "focus": "Fokus visual",
+      "camera": "Gerakan kamera"
+    },
+    {
+      "scene": 3,
+      "duration": "6-10 detik",
+      "shot": "Jenis shot kamera",
+      "action": "Gerakan model",
+      "focus": "Fokus visual",
+      "camera": "Gerakan kamera"
+    },
+    {
+      "scene": 4,
+      "duration": "10-13 detik",
+      "shot": "Jenis shot kamera",
+      "action": "Gerakan model",
+      "focus": "Fokus visual",
+      "camera": "Gerakan kamera"
+    }
+  ],
+  "lightingPlan": "Rencana pencahayaan untuk membuat outfit terlihat premium",
+  "colorGrading": "Rekomendasi color grading / LUT untuk style yang dipilih",
+  "textOverlay": ["Hook text line 1", "CTA text", "Product highlight text"],
+  "tiktokCaption": "Caption TikTok yang engaging dengan hashtag relevan (max 150 karakter)",
+  "conversionHook": "Opening hook 3 detik pertama yang stop-scrolling",
+  "productionNotes": "Catatan teknis produksi untuk hasil realistis dan profesional"
+}`
+          }
+        ]
+      }
+    ];
+
+    // Simulate progress steps
+    const progressTimer = [
+      setTimeout(() => setProgress(25, 'Membaca pose model…', 1), 800),
+      setTimeout(() => setProgress(45, 'Komposisi visual scene…', 2), 1800),
+      setTimeout(() => setProgress(65, 'Generating video brief…', 3), 3000),
+    ];
+
+    try {
+      const response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages
+        })
+      });
+
+      progressTimer.forEach(t => clearTimeout(t));
+      setProgress(85, 'Finalisasi output…', 4);
+
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(err?.error?.message || 'API error ' + response.status);
+      }
+
+      const data = await response.json();
+      const raw = data.content.map(b => b.text || '').join('');
+      const clean = raw.replace(/```json|```/g, '').trim();
+
+      let parsed;
+      try { parsed = JSON.parse(clean); }
+      catch { throw new Error('Gagal memparse respons AI. Coba lagi.'); }
+
+      state.result = parsed;
+      setProgress(100, 'Selesai!', 5);
+
+      setTimeout(() => {
+        document.getElementById('progress-wrap').className = 'progress-wrap';
+        renderResult(parsed);
+        document.getElementById('gen-btn').disabled = false;
+      }, 600);
+
+    } catch (err) {
+      progressTimer.forEach(t => clearTimeout(t));
+      document.getElementById('progress-wrap').className = 'progress-wrap';
+      errEl.className = 'error-msg visible';
+      errEl.textContent = 'Error: ' + err.message;
+      document.getElementById('gen-btn').disabled = false;
+    }
+  }
+
+  function renderResult(data) {
+    // Draw composite preview on canvas
+    renderCanvas();
+
+    const scenes = (data.videoScenes || []).map((s, i) => `
+      <div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid rgba(201,168,76,0.1);">
+        <div style="flex-shrink:0;width:28px;height:28px;border:1px solid rgba(201,168,76,0.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;color:var(--gold);font-size:0.9rem;">${s.scene || i+1}</div>
+        <div>
+          <div style="font-size:0.65rem;color:var(--gold-dim);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:3px;">${s.duration || ''} · ${s.shot || ''}</div>
+          <div style="font-size:0.72rem;color:var(--paper);line-height:1.5;">${s.action || ''}</div>
+          <div style="font-size:0.65rem;color:var(--muted);margin-top:2px;">📷 ${s.camera || ''}</div>
+        </div>
+      </div>
+    `).join('');
+
+    const overlays = (data.textOverlay || []).map(t =>
+      `<div style="display:inline-block;background:rgba(201,168,76,0.1);border:1px solid rgba(201,168,76,0.25);border-radius:6px;padding:4px 10px;font-size:0.65rem;color:var(--gold-light);margin:3px;">${t}</div>`
+    ).join('');
+
+    document.getElementById('result-content').innerHTML = `
+      <div style="margin-bottom:18px;">
+        <div style="font-family:'Cormorant Garamond',serif;font-size:1.4rem;color:var(--gold-light);font-style:italic;margin-bottom:6px;">"${data.videoTitle || ''}"</div>
+        <div style="font-size:0.68rem;color:var(--muted);line-height:1.6;">${data.conversionHook || ''}</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+        <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--gold-dim);margin-bottom:6px;">Outfit</div>
+          <div style="font-size:0.68rem;color:var(--muted);line-height:1.5;">${data.outfitAnalysis || ''}</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--gold-dim);margin-bottom:6px;">Background</div>
+          <div style="font-size:0.68rem;color:var(--muted);line-height:1.5;">${data.backgroundAnalysis || ''}</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:16px;">
+        <div style="font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--gold-dim);margin-bottom:8px;">🎬 Scene Breakdown</div>
+        ${scenes}
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+        <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--gold-dim);margin-bottom:6px;">💡 Lighting</div>
+          <div style="font-size:0.68rem;color:var(--muted);line-height:1.5;">${data.lightingPlan || ''}</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--gold-dim);margin-bottom:6px;">🎨 Color Grade</div>
+          <div style="font-size:0.68rem;color:var(--muted);line-height:1.5;">${data.colorGrading || ''}</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:16px;">
+        <div style="font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--gold-dim);margin-bottom:8px;">📝 Text Overlay</div>
+        <div>${overlays}</div>
+      </div>
+
+      <div style="background:rgba(201,168,76,0.05);border:1px solid rgba(201,168,76,0.2);border-radius:8px;padding:12px;margin-bottom:18px;">
+        <div style="font-size:0.58rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--gold-dim);margin-bottom:6px;">TikTok Caption</div>
+        <div style="font-size:0.75rem;color:var(--paper);line-height:1.6;">${data.tiktokCaption || ''}</div>
+      </div>
+    `;
+
+    document.getElementById('result-section').className = 'result-section visible';
+    document.getElementById('result-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function renderCanvas() {
+    const canvas = document.getElementById('canvas-preview');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 360;
+    canvas.height = 640;
+
+    // Composite: bg first, then model overlay
+    const loadImg = (dataUrl) => new Promise((res) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => res(null);
+      img.src = dataUrl;
+    });
+
+    (async () => {
+      const bgImg = await loadImg(state.bg.dataUrl);
+      const modelImg = await loadImg(state.model.dataUrl);
+      const outfitImg = await loadImg(state.outfit.dataUrl);
+
+      // Draw background
+      if (bgImg) {
+        const scale = Math.max(canvas.width / bgImg.width, canvas.height / bgImg.height);
+        const w = bgImg.width * scale, h = bgImg.height * scale;
+        ctx.drawImage(bgImg, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+      } else {
+        ctx.fillStyle = '#1a1610';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // Overlay gradient
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, 'rgba(10,10,15,0.2)');
+      grad.addColorStop(0.4, 'rgba(10,10,15,0.05)');
+      grad.addColorStop(1, 'rgba(10,10,15,0.7)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw model centered, bottom-anchored
+      if (modelImg) {
+        const mh = canvas.height * 0.82;
+        const mw = (modelImg.width / modelImg.height) * mh;
+        ctx.globalAlpha = 0.92;
+        ctx.drawImage(modelImg, (canvas.width - mw) / 2, canvas.height - mh, mw, mh);
+        ctx.globalAlpha = 1;
+      }
+
+      // Outfit mini in corner
+      if (outfitImg) {
+        const ow = 70, oh = (outfitImg.height / outfitImg.width) * ow;
+        ctx.globalAlpha = 0.85;
+        // Rounded rect clip
+        ctx.save();
+        roundRect(ctx, canvas.width - ow - 10, 50, ow, oh, 8);
+        ctx.clip();
+        ctx.drawImage(outfitImg, canvas.width - ow - 10, 50, ow, oh);
+        ctx.restore();
+        ctx.globalAlpha = 1;
+        // Border
+        ctx.strokeStyle = 'rgba(201,168,76,0.5)';
+        ctx.lineWidth = 1;
+        roundRect(ctx, canvas.width - ow - 10, 50, ow, oh, 8);
+        ctx.stroke();
+      }
+
+      // "Shop Now" banner at bottom
+      ctx.fillStyle = 'rgba(201,168,76,0.9)';
+      roundRect(ctx, 20, canvas.height - 52, canvas.width - 40, 34, 8);
+      ctx.fill();
+      ctx.fillStyle = '#0a0a0f';
+      ctx.font = 'bold 13px DM Sans, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SHOP NOW → TikTok Shop', canvas.width / 2, canvas.height - 30);
+
+    })();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  function downloadResult() {
+    if (!state.result) return;
+    const data = state.result;
+    const txt = `MODVID — FASHION VIDEO BRIEF
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Title: ${data.videoTitle}
+
+CONVERSION HOOK (3 detik pertama):
+${data.conversionHook}
+
+OUTFIT ANALYSIS:
+${data.outfitAnalysis}
+
+MODEL ANALYSIS:
+${data.modelAnalysis}
+
+BACKGROUND ANALYSIS:
+${data.backgroundAnalysis}
+
+COMPOSITE VISION:
+${data.compositeVision}
+
+SCENE BREAKDOWN:
+${(data.videoScenes||[]).map(s => `  Scene ${s.scene} [${s.duration}]\n  Shot: ${s.shot}\n  Action: ${s.action}\n  Focus: ${s.focus}\n  Camera: ${s.camera}`).join('\n\n')}
+
+LIGHTING PLAN:
+${data.lightingPlan}
+
+COLOR GRADING:
+${data.colorGrading}
+
+TEXT OVERLAY:
+${(data.textOverlay||[]).join('\n')}
+
+TIKTOK CAPTION:
+${data.tiktokCaption}
+
+PRODUCTION NOTES:
+${data.productionNotes}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Generated by MODVID · AI Fashion Video Studio
+TikTok Shop Affiliate · Powered by Claude AI
+`;
+    const blob = new Blob([txt], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'modvid-fashion-brief.txt';
+    a.click();
+  }
+</script>
+</body>
+</html>
